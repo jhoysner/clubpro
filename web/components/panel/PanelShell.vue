@@ -19,15 +19,23 @@ const roleLabels: Record<string, string> = {
   bar_cashier: 'Caja / Barra',
 }
 
-const navItems = [
-  { to: '/panel', label: 'Inicio del Club', icon: 'lucide:layout-dashboard' },
-  { to: '/panel/agenda', label: 'Agenda de Canchas', icon: 'lucide:calendar-days' },
-  { to: '/panel/pos', label: 'POS / Barra', icon: 'lucide:receipt' },
-  { to: '/panel/caja', label: 'Caja por Turnos', icon: 'lucide:vault' },
-  { to: '/panel/canchas', label: 'Deportes y Canchas', icon: 'lucide:trophy' },
-  { to: '/panel/servicios', label: 'Servicios del Club', icon: 'lucide:sparkles' },
-  { to: '/panel/menu', label: 'Carta QR y Pro Shop', icon: 'lucide:utensils' },
-]
+const navItems = computed(() => {
+  const items = [
+    { to: '/panel', label: 'Inicio del Club', icon: 'lucide:layout-dashboard' },
+    { to: '/panel/agenda', label: 'Agenda de Canchas', icon: 'lucide:calendar-days' },
+    { to: '/panel/pos', label: 'POS / Barra', icon: 'lucide:receipt' },
+    { to: '/panel/caja', label: 'Caja por Turnos', icon: 'lucide:vault' },
+    { to: '/panel/canchas', label: 'Deportes y Canchas', icon: 'lucide:trophy' },
+    { to: '/panel/servicios', label: 'Servicios del Club', icon: 'lucide:sparkles' },
+    { to: '/panel/menu', label: 'Carta QR y Pro Shop', icon: 'lucide:utensils' },
+    { to: '/panel/gastos', label: 'Gastos del Club', icon: 'lucide:wallet' },
+    { to: '/panel/nomina', label: 'Nómina y Recibos', icon: 'lucide:users' },
+  ]
+  if (user.value?.role === 'owner') {
+    items.push({ to: '/panel/dueno', label: 'Balance del Dueño', icon: 'lucide:bar-chart-3' })
+  }
+  return items
+})
 
 function isActive(path: string): boolean {
   if (path === '/panel') return route.path === '/panel'
@@ -93,14 +101,6 @@ async function handleLogout() {
           <Icon :name="item.icon" class="w-4 h-4" />
           <span>{{ item.label }}</span>
         </NuxtLink>
-
-        <div class="pt-4 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          Próximas fases
-        </div>
-        <div class="px-3 py-2 text-slate-500 flex items-center gap-2.5">
-          <Icon name="lucide:bar-chart-3" class="w-4 h-4" />
-          <span>Gastos, Nómina y Dueño (Fase 4)</span>
-        </div>
       </nav>
 
       <div class="p-4 border-t border-white/10 space-y-2">

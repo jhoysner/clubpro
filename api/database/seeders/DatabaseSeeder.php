@@ -7,8 +7,12 @@ use App\Models\ClubService;
 use App\Models\Court;
 use App\Models\CourtBlock;
 use App\Models\CourtSport;
+use App\Models\Employee;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
+use App\Models\PayrollPayment;
 use App\Models\Sport;
 use App\Models\Tenant;
 use App\Models\User;
@@ -403,5 +407,102 @@ class DatabaseSeeder extends Seeder
                 ]
             );
         }
+
+        // 10. Categorías de Gastos, Gastos Demo y Personal / Nómina (Fase 4)
+        $catLuz = ExpenseCategory::updateOrCreate(
+            ['tenant_id' => $arenasPalas->id, 'slug' => 'luz-reflectores'],
+            ['name' => 'Luz y Reflectores LED', 'color' => '#f59e0b', 'is_active' => true, 'sort' => 1]
+        );
+        $catMant = ExpenseCategory::updateOrCreate(
+            ['tenant_id' => $arenasPalas->id, 'slug' => 'mantenimiento-canchas'],
+            ['name' => 'Mantenimiento Arena y Canchas', 'color' => '#0d9488', 'is_active' => true, 'sort' => 2]
+        );
+        $catBarra = ExpenseCategory::updateOrCreate(
+            ['tenant_id' => $arenasPalas->id, 'slug' => 'compras-barra'],
+            ['name' => 'Compras Resto Bar / Hielo', 'color' => '#2563eb', 'is_active' => true, 'sort' => 3]
+        );
+        ExpenseCategory::updateOrCreate(
+            ['tenant_id' => $arenasPalas->id, 'slug' => 'alquiler-internet'],
+            ['name' => 'Alquiler, Agua e Internet', 'color' => '#7c3aed', 'is_active' => true, 'sort' => 4]
+        );
+
+        Expense::updateOrCreate(
+            ['tenant_id' => $arenasPalas->id, 'description' => 'Reposición de hielo y bebidas para Resto Bar'],
+            [
+                'expense_category_id' => $catBarra->id,
+                'user_id' => $owner->id,
+                'date' => $today->format('Y-m-d'),
+                'supplier' => 'Distribuidora Los Llanos',
+                'payment_method' => 'pago_movil',
+                'currency' => 'VES',
+                'amount' => 3925.00,
+                'exchange_rate' => 78.5000,
+                'amount_usd' => 50.00,
+                'reference' => 'PM-102938',
+                'notes' => 'Compra semanal de insumos de barra.',
+            ]
+        );
+
+        Expense::updateOrCreate(
+            ['tenant_id' => $arenasPalas->id, 'description' => 'Nivelación de arena y revisión de reflectores LED'],
+            [
+                'expense_category_id' => $catMant->id,
+                'user_id' => $owner->id,
+                'date' => $today->format('Y-m-d'),
+                'supplier' => 'Servicios Eléctricos Barinas',
+                'payment_method' => 'cash_usd',
+                'currency' => 'USD',
+                'amount' => 35.00,
+                'exchange_rate' => 78.5000,
+                'amount_usd' => 35.00,
+                'notes' => 'Mantenimiento preventivo Canchas Arena 1 y 2.',
+            ]
+        );
+
+        $profesor = Employee::updateOrCreate(
+            ['tenant_id' => $arenasPalas->id, 'name' => 'Luis Herrera'],
+            [
+                'document' => 'V-24.112.334',
+                'phone' => '584145558899',
+                'role_title' => 'Profesor de Academia',
+                'pay_frequency' => 'biweekly',
+                'base_salary_usd' => 140.00,
+                'is_active' => true,
+                'hired_at' => $today->subMonths(4)->format('Y-m-d'),
+            ]
+        );
+
+        Employee::updateOrCreate(
+            ['tenant_id' => $arenasPalas->id, 'name' => 'María Gómez'],
+            [
+                'document' => 'V-26.889.110',
+                'phone' => '584245557766',
+                'role_title' => 'Recepción y Caja',
+                'pay_frequency' => 'biweekly',
+                'base_salary_usd' => 110.00,
+                'is_active' => true,
+                'hired_at' => $today->subMonths(6)->format('Y-m-d'),
+            ]
+        );
+
+        PayrollPayment::updateOrCreate(
+            ['tenant_id' => $arenasPalas->id, 'receipt_number' => 'NOM-000001'],
+            [
+                'employee_id' => $profesor->id,
+                'user_id' => $owner->id,
+                'paid_date' => $today->format('Y-m-d'),
+                'period_start' => $today->startOfMonth()->format('Y-m-d'),
+                'period_end' => $today->startOfMonth()->addDays(14)->format('Y-m-d'),
+                'base_usd' => 140.00,
+                'bonuses_usd' => 20.00,
+                'deductions_usd' => 0.00,
+                'total_usd' => 160.00,
+                'payment_method' => 'cash_usd',
+                'currency' => 'USD',
+                'amount_paid' => 160.00,
+                'exchange_rate' => 78.5000,
+                'notes' => 'Quincena + bono por 2 clases privadas.',
+            ]
+        );
     }
 }

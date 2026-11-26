@@ -9,7 +9,10 @@ use App\Http\Controllers\Api\PanelClubServiceController;
 use App\Http\Controllers\Api\PanelCourtBlockController;
 use App\Http\Controllers\Api\PanelCourtController;
 use App\Http\Controllers\Api\PanelDashboardController;
+use App\Http\Controllers\Api\PanelExpenseController;
 use App\Http\Controllers\Api\PanelMenuController;
+use App\Http\Controllers\Api\PanelOwnerController;
+use App\Http\Controllers\Api\PanelPayrollController;
 use App\Http\Controllers\Api\PanelPosController;
 use App\Http\Controllers\Api\PanelSportController;
 use App\Http\Controllers\Api\PublicBookingController;
@@ -90,6 +93,31 @@ Route::prefix('panel')->middleware(['auth:sanctum', 'tenant.panel'])->group(func
     Route::get('/cash-shifts', [PanelCashShiftController::class, 'index']);
     Route::post('/cash-shifts/open', [PanelCashShiftController::class, 'open']);
     Route::post('/cash-shifts/{cashShift}/close', [PanelCashShiftController::class, 'close']);
+
+    // Fase 4: Gastos, Nómina y Balance Mensual del Dueño
+    Route::get('/expense-categories', [PanelExpenseController::class, 'categories']);
+    Route::post('/expense-categories', [PanelExpenseController::class, 'storeCategory']);
+    Route::put('/expense-categories/{expenseCategory}', [PanelExpenseController::class, 'updateCategory']);
+    Route::delete('/expense-categories/{expenseCategory}', [PanelExpenseController::class, 'destroyCategory']);
+
+    Route::get('/expenses', [PanelExpenseController::class, 'index']);
+    Route::post('/expenses', [PanelExpenseController::class, 'store']);
+    Route::put('/expenses/{expense}', [PanelExpenseController::class, 'update']);
+    Route::delete('/expenses/{expense}', [PanelExpenseController::class, 'destroy']);
+
+    Route::get('/employees', [PanelPayrollController::class, 'employees']);
+    Route::post('/employees', [PanelPayrollController::class, 'storeEmployee']);
+    Route::put('/employees/{employee}', [PanelPayrollController::class, 'updateEmployee']);
+    Route::delete('/employees/{employee}', [PanelPayrollController::class, 'destroyEmployee']);
+
+    Route::get('/payroll', [PanelPayrollController::class, 'index']);
+    Route::post('/payroll', [PanelPayrollController::class, 'store']);
+    Route::delete('/payroll/{payrollPayment}', [PanelPayrollController::class, 'destroy']);
+
+    Route::middleware('panel.owner')->group(function () {
+        Route::get('/owner/balance', [PanelOwnerController::class, 'balance']);
+        Route::get('/owner/balance/export', [PanelOwnerController::class, 'exportXlsx']);
+    });
 });
 
 // Panel de plataforma (/admin, super_admin)
