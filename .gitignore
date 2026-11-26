@@ -10,6 +10,8 @@ vendor/
 .output/
 
 # Laravel storage y claves
+api/public/storage
+api/database/database.sqlite
 api/storage/*.key
 api/storage/logs/*
 !api/storage/logs/.gitkeep
