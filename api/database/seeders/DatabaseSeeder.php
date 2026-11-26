@@ -43,15 +43,17 @@ class DatabaseSeeder extends Seeder
                 'subdomain' => 'arenaspalas',
                 'custom_domain' => null,
                 'theme' => 'club_base',
-                'primary_color' => '#0d9488',
-                'secondary_color' => '#f59e0b',
+                'logo_path' => 'arenaspalas/brand/logo.png',
+                'cover_path' => 'arenaspalas/brand/cover.jpg',
+                'primary_color' => '#84cc16',
+                'secondary_color' => '#0f172a',
                 'whatsapp' => '584245001234',
                 'phone' => '+58 424-5001234',
                 'email' => 'hola@arenaspalas.com',
                 'city' => 'Barinas',
                 'address' => 'Av. 23 de Enero, Urb. La Floresta, Barinas',
                 'maps_url' => 'https://maps.google.com/?q=La+Floresta+Barinas+Venezuela',
-                'schedule_text' => 'Lunes a Domingo · 7:00 am – 11:00 pm',
+                'schedule_text' => 'Todos los días · 2:00 pm – 12:00 am',
                 'social_links' => [
                     'instagram' => 'https://instagram.com/arenas_palas_club',
                     'tiktok' => null,
@@ -59,7 +61,7 @@ class DatabaseSeeder extends Seeder
                 ],
                 'exchange_rate' => 78.5000,
                 'exchange_rate_updated_at' => now(),
-                'booking_mode' => Tenant::BOOKING_MODE_PRE_BOOKING,
+                'booking_mode' => Tenant::BOOKING_MODE_WHATSAPP_ONLY,
                 'hold_minutes' => 20,
                 'max_courts' => 8,
                 'features' => [
@@ -71,13 +73,19 @@ class DatabaseSeeder extends Seeder
                     'finance' => true,
                 ],
                 'landing_config' => [
-                    'tagline' => 'Tu club multi-deporte en Barinas: arena, pista, barra y ambiente familiar.',
-                    'description' => 'Disfruta de canchas de Pickleball, Beach Tennis, Volley Beach y Pádel con iluminación nocturna, parque infantil y resto bar. Consulta horarios libres en vivo y reserva directo por WhatsApp sin descargar apps.',
+                    'tagline' => 'Juega · Conecta · Disfruta · Repite — Pickleball, Beach Tennis, Volley Beach y Resto Bar en Barinas.',
+                    'description' => 'Más que un deporte, una experiencia. Canchas iluminadas, buena música, drinks, comida y un gran ambiente. Consulta horarios libres en vivo y reserva directo por WhatsApp.',
                     'highlights' => [
                         'Iluminación LED nocturna en todas las canchas',
-                        'Parque infantil para toda la familia',
-                        'Resto Bar con comidas, bebidas y cocteles',
+                        'Buena música, drinks, comida y ambiente familiar',
+                        'Parque infantil y zona social Resto Bar',
                         'Alquiler de palas, pelotas y Pro Shop',
+                    ],
+                    'sport_images' => [
+                        'pickleball' => 'arenaspalas/sports/pickleball.jpg',
+                        'beach-tennis' => 'arenaspalas/sports/beach-tennis.jpg',
+                        'volley-beach' => 'arenaspalas/sports/volley-beach.jpg',
+                        'padel' => 'arenaspalas/sports/padel.jpg',
                     ],
                 ],
                 'status' => Tenant::STATUS_ACTIVE,
@@ -110,19 +118,19 @@ class DatabaseSeeder extends Seeder
         // 3. Deportes de Arenas Palas Club
         $pickleball = Sport::updateOrCreate(
             ['tenant_id' => $arenasPalas->id, 'slug' => 'pickleball'],
-            ['name' => 'Pickleball', 'icon' => 'trophy', 'color' => '#0d9488', 'default_slot_minutes' => 60, 'is_active' => true, 'sort' => 1]
+            ['name' => 'Pickleball', 'icon' => 'trophy', 'color' => '#84cc16', 'image_path' => 'arenaspalas/sports/pickleball.jpg', 'default_slot_minutes' => 60, 'is_active' => true, 'sort' => 1]
         );
         $beachTennis = Sport::updateOrCreate(
             ['tenant_id' => $arenasPalas->id, 'slug' => 'beach-tennis'],
-            ['name' => 'Beach Tennis', 'icon' => 'sun', 'color' => '#f59e0b', 'default_slot_minutes' => 60, 'is_active' => true, 'sort' => 2]
+            ['name' => 'Beach Tennis', 'icon' => 'sun', 'color' => '#f59e0b', 'image_path' => 'arenaspalas/sports/beach-tennis.jpg', 'default_slot_minutes' => 60, 'is_active' => true, 'sort' => 2]
         );
         $volleyBeach = Sport::updateOrCreate(
             ['tenant_id' => $arenasPalas->id, 'slug' => 'volley-beach'],
-            ['name' => 'Volley Beach', 'icon' => 'circle-dot', 'color' => '#ea580c', 'default_slot_minutes' => 60, 'is_active' => true, 'sort' => 3]
+            ['name' => 'Volley Beach', 'icon' => 'circle-dot', 'color' => '#ea580c', 'image_path' => 'arenaspalas/sports/volley-beach.jpg', 'default_slot_minutes' => 60, 'is_active' => true, 'sort' => 3]
         );
         $padel = Sport::updateOrCreate(
             ['tenant_id' => $arenasPalas->id, 'slug' => 'padel'],
-            ['name' => 'Pádel', 'icon' => 'award', 'color' => '#2563eb', 'default_slot_minutes' => 60, 'is_active' => true, 'sort' => 4]
+            ['name' => 'Pádel', 'icon' => 'award', 'color' => '#2563eb', 'image_path' => 'arenaspalas/sports/padel.jpg', 'default_slot_minutes' => 60, 'is_active' => true, 'sort' => 4]
         );
 
         // 4. Canchas físicas (Arena 1 y 2 compartidas entre Beach Tennis y Volley Beach)
@@ -310,6 +318,7 @@ class DatabaseSeeder extends Seeder
                 'description' => 'Entrenamientos técnicos y tácticos con profesores certificados en grupos reducidos o clases personalizadas.',
                 'schedule_text' => 'Martes y Jueves · 4:00 pm – 6:00 pm',
                 'price_label' => 'Desde $35 / mes',
+                'image_path' => 'arenaspalas/sports/beach-tennis.jpg',
                 'whatsapp_message' => 'Hola Arenas Palas Club, quiero información para inscribirme en la Academia.',
                 'sort' => 1,
             ],
@@ -320,6 +329,7 @@ class DatabaseSeeder extends Seeder
                 'description' => 'Ligas mensuales y torneos relámpago de fin de semana con premiación, hidratación y música en vivo.',
                 'schedule_text' => 'Viernes y Sábados · 6:00 pm – 11:00 pm',
                 'price_label' => 'Inscripción desde $15',
+                'image_path' => 'arenaspalas/brand/cover.jpg',
                 'whatsapp_message' => 'Hola Arenas Palas Club, quiero consultar los próximos torneos y ligas.',
                 'sort' => 2,
             ],
@@ -330,6 +340,7 @@ class DatabaseSeeder extends Seeder
                 'description' => 'Área recreativa iluminada y visible desde el resto bar para que toda la familia pase una tarde increíble.',
                 'schedule_text' => 'Todos los días · 3:00 pm – 10:00 pm',
                 'price_label' => 'Acceso libre para clientes',
+                'image_path' => 'arenaspalas/services/parque-infantil.jpg',
                 'whatsapp_message' => 'Hola Arenas Palas Club, quiero consultar sobre el parque infantil.',
                 'sort' => 3,
             ],
@@ -340,6 +351,7 @@ class DatabaseSeeder extends Seeder
                 'description' => 'Paquetes corporativos, cumpleaños deportivos y torneos privados con catering del Resto Bar.',
                 'schedule_text' => 'Previa reserva',
                 'price_label' => 'Cotización a medida',
+                'image_path' => 'arenaspalas/menu/mojito.jpg',
                 'whatsapp_message' => 'Hola Arenas Palas Club, quiero cotizar un evento privado / cumpleaños.',
                 'sort' => 4,
             ],
@@ -388,6 +400,17 @@ class DatabaseSeeder extends Seeder
             [$catRental->id, 'alquiler-balon-volley', 'Alquiler de Balón Volley Beach', 'Balón oficial de arena para tu reserva.', 2.00, 0.00, true, false, 0, 2],
         ];
 
+        $menuImageMap = [
+            'tequenos-queso' => 'arenaspalas/menu/tequenos.jpg',
+            'hamburguesa-smash' => 'arenaspalas/menu/hamburguesa.jpg',
+            'alitas-bbq' => 'arenaspalas/menu/alitas.jpg',
+            'mojito-clasico' => 'arenaspalas/menu/mojito.jpg',
+            'pina-colada' => 'arenaspalas/menu/mojito.jpg',
+            'cerveza-polar' => 'arenaspalas/menu/cerveza.jpg',
+            'tubo-pelotas-padel' => 'arenaspalas/menu/equipo-deportivo.jpg',
+            'alquiler-pala' => 'arenaspalas/menu/equipo-deportivo.jpg',
+        ];
+
         foreach ($menuItemsData as [$catId, $slug, $name, $desc, $price, $cost, $isRental, $trackStock, $stock, $sort]) {
             MenuItem::updateOrCreate(
                 ['tenant_id' => $arenasPalas->id, 'slug' => $slug],
@@ -401,6 +424,7 @@ class DatabaseSeeder extends Seeder
                     'track_stock' => $trackStock,
                     'stock' => $stock,
                     'min_stock' => $trackStock ? 5 : 0,
+                    'image_path' => $menuImageMap[$slug] ?? null,
                     'show_on_public_menu' => true,
                     'is_available' => true,
                     'sort' => $sort,

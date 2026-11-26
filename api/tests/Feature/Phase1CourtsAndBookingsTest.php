@@ -41,6 +41,10 @@ it('blocks shared physical court across different sports (golden anti-double-boo
 it('creates pre-booking with extras and whatsapp payload and ignores expired holds', function () {
     $this->seed(DatabaseSeeder::class);
 
+    Tenant::where('slug', 'arenaspalas')->update([
+        'booking_mode' => Tenant::BOOKING_MODE_PRE_BOOKING,
+    ]);
+
     $tomorrow = now()->addDay()->format('Y-m-d');
     $pickleball = Sport::where('slug', 'pickleball')->firstOrFail();
     $pickleCourt = Court::where('slug', 'cancha-pickleball-1')->firstOrFail();

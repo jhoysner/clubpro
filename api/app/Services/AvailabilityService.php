@@ -147,26 +147,28 @@ class AvailabilityService
         ];
     }
 
-    public function resolveSlotPriceUsd(?CourtSport $courtSport, CarbonImmutable $slotStart): string
+    public function resolveSlotPriceUsd(?CourtSport $courtSport, CarbonImmutable $slotStart, int $slotMinutes = 60): string
     {
         if (! $courtSport) {
             return '0.00';
         }
 
-        $price = (string) $courtSport->price_usd;
+        $hourlyPrice = (string) $courtSport->price_usd;
 
         if ($slotStart->isWeekend() && $courtSport->weekend_price_usd !== null) {
-            $price = (string) $courtSport->weekend_price_usd;
+            $hourlyPrice = (string) $courtSport->weekend_price_usd;
         }
 
         if ($courtSport->night_start_time !== null && $courtSport->night_price_usd !== null) {
             $slotTime = $slotStart->format('H:i:s');
             if ($slotTime >= $courtSport->night_start_time) {
-                $price = (string) $courtSport->night_price_usd;
+                $hourlyPrice = (string) $courtSport->night_price_usd;
             }
         }
 
-        return number_format((float) $price, 2, '.', '');
+        $proportional = (float) $hourlyPrice * (max(1, $slotMinutes) / 60);
+
+        return number_format($proportional, 2, '.', '');
     }
 
     public function buildFreeSlotsShareText(Tenant $tenant, CarbonImmutable $date, Collection $agendaCourts): string
@@ -291,7 +293,7 @@ class AvailabilityService
                 $status = 'blocked';
             }
 
-            $priceUsd = $this->resolveSlotPriceUsd($courtSport, $cursor);
+            $priceUsd = $this->resolveSlotPriceUsd($courtSport, $cursor, $slotMinutes);
             $priceBs = number_format((float) $priceUsd * (float) $exchangeRate, 2, '.', '');
             $isNight = $courtSport && $courtSport->night_start_time !== null
                 && $cursor->format('H:i:s') >= $courtSport->night_start_time;

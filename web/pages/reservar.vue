@@ -147,8 +147,18 @@ async function fetchAvailability() {
   }
 }
 
+function isSlotPast(slot: AvailabilitySlot): boolean {
+  const today = localDateIso(0)
+  if (selectedDate.value < today) return true
+  if (selectedDate.value > today) return false
+  const now = new Date()
+  const hh = String(now.getHours()).padStart(2, '0')
+  const mm = String(now.getMinutes()).padStart(2, '0')
+  return slot.starts_time <= `${hh}:${mm}`
+}
+
 function toggleSlot(court: PublicCourtGrid, slot: AvailabilitySlot) {
-  if (slot.status !== 'available') return
+  if (slot.status !== 'available' || isSlotPast(slot)) return
   bookingConfirmation.value = null
   submitError.value = ''
 
@@ -421,6 +431,34 @@ onMounted(() => {
         </div>
       </div>
 
+      <!-- Banner visual del deporte seleccionado -->
+      <div
+        v-if="activeSport && (activeSport as any).image_url"
+        class="mt-5 relative rounded-2xl overflow-hidden h-36 sm:h-44 shadow-sm border border-slate-200 bg-slate-900"
+      >
+        <img
+          :src="(activeSport as any).image_url"
+          :alt="activeSport.name"
+          class="absolute inset-0 w-full h-full object-cover opacity-55"
+        >
+        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-transparent" />
+        <div class="relative h-full px-6 flex flex-col justify-center text-white">
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+            <span
+              class="w-2.5 h-2.5 rounded-full"
+              :style="{ backgroundColor: activeSport.color || '#84cc16' }"
+            />
+            <span class="text-slate-200">Disciplina seleccionada</span>
+          </div>
+          <h2 class="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
+            {{ activeSport.name }}
+          </h2>
+          <p class="mt-0.5 text-xs sm:text-sm text-slate-200">
+            {{ courts.length }} {{ courts.length === 1 ? 'cancha disponible' : 'canchas disponibles' }} para el {{ selectedDate }}
+          </p>
+        </div>
+      </div>
+
       <!-- Contenido principal: Grilla + Resumen lateral -->
       <div class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <!-- Grilla de canchas -->
@@ -452,7 +490,7 @@ onMounted(() => {
                 </div>
               </div>
               <div class="text-right">
-                <p class="text-sm font-bold text-slate-900">${{ court.price_usd }} / bloque</p>
+                <p class="text-sm font-bold text-slate-900">${{ court.price_usd }} / hora</p>
                 <p v-if="court.night_price_usd && court.night_start_time" class="text-xs text-slate-500">
                   Nocturna desde {{ court.night_start_time }}: ${{ court.night_price_usd }}
                 </p>
@@ -464,12 +502,12 @@ onMounted(() => {
                 v-for="slot in court.slots"
                 :key="slot.starts_time"
                 type="button"
-                :disabled="slot.status !== 'available'"
+                :disabled="slot.status !== 'available' || isSlotPast(slot)"
                 class="rounded-xl border p-2.5 text-left transition"
                 :class="
                   isSlotSelected(court.id, slot.starts_time)
                     ? 'bg-teal-600 text-white border-teal-600 shadow-sm ring-2 ring-teal-300'
-                    : slot.status === 'available'
+                    : slot.status === 'available' && !isSlotPast(slot)
                       ? 'bg-white hover:bg-teal-50 hover:border-teal-300 border-slate-200 text-slate-800'
                       : slot.status === 'blocked'
                         ? 'bg-amber-50/70 border-amber-200 text-amber-800 opacity-75 cursor-not-allowed'
@@ -478,15 +516,18 @@ onMounted(() => {
                 @click="toggleSlot(court, slot)"
               >
                 <div class="flex items-center justify-between gap-1">
-                  <span class="text-xs font-bold">{{ slot.starts_time }}</span>
+                  <span class="text-xs font-bold">{{ slot.starts_time }} – {{ slot.ends_time }}</span>
                   <Icon
-                    v-if="slot.is_night && slot.status === 'available'"
+                    v-if="slot.is_night && slot.status === 'available' && !isSlotPast(slot)"
                     name="lucide:moon"
                     class="w-3 h-3 opacity-75"
                   />
                 </div>
                 <p class="mt-1 text-[11px] font-medium truncate">
-                  <template v-if="slot.status === 'available'">
+                  <template v-if="slot.status === 'available' && isSlotPast(slot)">
+                    Pasado
+                  </template>
+                  <template v-else-if="slot.status === 'available'">
                     ${{ slot.price_usd }}
                   </template>
                   <template v-else-if="slot.status === 'blocked'">

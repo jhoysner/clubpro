@@ -15,7 +15,7 @@ it('resolves public club by subdomain via X-Tenant-Host header', function () {
     $response->assertOk()
         ->assertJsonPath('club.slug', 'arenaspalas')
         ->assertJsonPath('club.name', 'Arenas Palas Club')
-        ->assertJsonPath('club.booking_mode', 'pre_booking_whatsapp')
+        ->assertJsonPath('club.booking_mode', 'whatsapp_only')
         ->assertJsonPath('club.features.bookings', true);
 });
 

@@ -12,12 +12,25 @@ const categories = ref<any[]>([])
 const items = ref<any[]>([])
 const filterSection = ref('')
 const copiedQrUrl = ref(false)
+const showQrModal = ref(false)
+const qrTarget = ref<'menu' | 'reservar'>('menu')
 
-const publicMenuUrl = computed(() => {
+const publicBaseUrl = computed(() => {
   if (!tenant.value) return ''
-  if (tenant.value.custom_domain) return `https://${tenant.value.custom_domain}/menu`
-  return `http://${tenant.value.subdomain}.${config.public.baseDomain}:4004/menu`
+  if (tenant.value.custom_domain) return `https://${tenant.value.custom_domain}`
+  return `http://${tenant.value.subdomain}.${config.public.baseDomain}:4004`
 })
+
+const publicMenuUrl = computed(() => (publicBaseUrl.value ? `${publicBaseUrl.value}/${qrTarget.value}` : ''))
+
+const qrImageUrl = computed(() => {
+  if (!publicMenuUrl.value) return ''
+  return `https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=10&data=${encodeURIComponent(publicMenuUrl.value)}`
+})
+
+function printQrCard() {
+  window.print()
+}
 
 const sectionLabels: Record<string, string> = {
   kitchen: 'Cocina y Snacks',
@@ -176,22 +189,23 @@ onMounted(loadMenu)
 
 <template>
   <PanelShell>
-    <div class="space-y-6">
+    <div class="space-y-6 print:hidden">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h2 class="font-display text-2xl font-bold text-slate-900">Carta Digital QR, Pro Shop y Alquiler</h2>
+          <h2 class="font-display text-2xl font-bold text-slate-900">Carta y Pro Shop</h2>
           <p class="text-sm text-slate-500">
-            Administra los productos visibles en el menú QR de mesas y los equipos alquilables en cancha.
+            Administra los productos visibles en el menú de mesas y los equipos alquilables en cancha.
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            class="px-3.5 py-2 rounded-xl border border-teal-300 bg-teal-50 text-teal-800 text-xs font-bold hover:bg-teal-100 transition"
-            @click="copyQrLink"
+            class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-900 bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition"
+            @click="showQrModal = true"
           >
-            {{ copiedQrUrl ? '¡Enlace QR copiado!' : 'Copiar enlace Carta QR' }}
+            <Icon name="lucide:qr-code" class="w-4 h-4" />
+            <span>Ver / Imprimir QR</span>
           </button>
           <button
             type="button"
@@ -285,6 +299,86 @@ onMounted(loadMenu)
               </tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Código QR Imprimible para Mesas / Recepción -->
+    <div
+      v-if="showQrModal"
+      class="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 print:static print:bg-white print:p-0"
+    >
+      <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 print:shadow-none print:max-w-sm print:mx-auto">
+        <div class="flex items-center justify-between print:hidden">
+          <h3 class="font-display text-lg font-bold text-slate-900">Código QR del Club</h3>
+          <button type="button" class="text-slate-400 hover:text-slate-600" @click="showQrModal = false">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 text-xs font-bold print:hidden">
+          <button
+            type="button"
+            class="py-2 rounded-lg transition"
+            :class="qrTarget === 'menu' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'"
+            @click="qrTarget = 'menu'"
+          >
+            QR Carta / Menú
+          </button>
+          <button
+            type="button"
+            class="py-2 rounded-lg transition"
+            :class="qrTarget === 'reservar' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'"
+            @click="qrTarget = 'reservar'"
+          >
+            QR Reservar Cancha
+          </button>
+        </div>
+
+        <!-- Tarjeta imprimible -->
+        <div
+          class="rounded-2xl overflow-hidden border-2 text-center"
+          :style="{ borderColor: tenant?.primary_color || '#0d9488' }"
+        >
+          <div class="px-6 py-5 text-white" :style="{ backgroundColor: tenant?.secondary_color || '#0f172a' }">
+            <img
+              v-if="(tenant as any)?.logo_url"
+              :src="(tenant as any).logo_url"
+              :alt="tenant?.name"
+              class="h-12 w-auto mx-auto object-contain mb-2"
+            >
+            <p v-else class="font-display font-extrabold text-xl">{{ tenant?.name }}</p>
+            <p
+              class="text-xs font-bold uppercase tracking-wider mt-1"
+              :style="{ color: tenant?.primary_color || '#84cc16' }"
+            >
+              {{ qrTarget === 'menu' ? 'Escanea para ver nuestra Carta Digital' : 'Escanea para ver horarios y reservar' }}
+            </p>
+          </div>
+          <div class="p-6 bg-white flex flex-col items-center">
+            <img
+              v-if="qrImageUrl"
+              :src="qrImageUrl"
+              alt="Código QR"
+              class="w-56 h-56 rounded-xl border border-slate-200 p-2 bg-white"
+            >
+            <p class="mt-3 text-[11px] text-slate-500 break-all font-mono">{{ publicMenuUrl }}</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 print:hidden">
+          <button
+            type="button"
+            class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
+            @click="printQrCard"
+          >
+            Imprimir / Guardar PDF
+          </button>
+          <button
+            type="button"
+            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50"
+            @click="copyQrLink"
+          >
+            {{ copiedQrUrl ? '¡Enlace copiado!' : 'Copiar enlace' }}
+          </button>
         </div>
       </div>
     </div>

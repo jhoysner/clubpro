@@ -337,7 +337,7 @@ class BookingService
         while ($cursor->lt($endsAt)) {
             $next = $cursor->addMinutes($slotMinutes);
             $segmentMinutes = $next->lte($endsAt) ? $slotMinutes : $cursor->diffInMinutes($endsAt);
-            $slotPrice = (float) $this->availability->resolveSlotPriceUsd($courtSport, $cursor);
+            $slotPrice = (float) $this->availability->resolveSlotPriceUsd($courtSport, $cursor, $slotMinutes);
             $total += $slotPrice * ($segmentMinutes / $slotMinutes);
             $cursor = $next;
         }

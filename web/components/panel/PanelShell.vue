@@ -6,6 +6,20 @@ const config = useRuntimeConfig()
 
 const syncingBcv = ref(false)
 
+const primaryColor = computed(() => tenant.value?.primary_color || '#0d9488')
+const secondaryColor = computed(() => tenant.value?.secondary_color || '#0f172a')
+
+function isLightHex(hex: string): boolean {
+  const clean = hex.replace('#', '')
+  if (clean.length !== 6) return false
+  const r = parseInt(clean.slice(0, 2), 16)
+  const g = parseInt(clean.slice(2, 4), 16)
+  const b = parseInt(clean.slice(4, 6), 16)
+  return (r * 299 + g * 587 + b * 114) / 1000 > 155
+}
+
+const primaryTextColor = computed(() => (isLightHex(primaryColor.value) ? '#0f172a' : '#ffffff'))
+
 const publicClubUrl = computed(() => {
   if (!tenant.value) return null
   if (tenant.value.custom_domain) return `https://${tenant.value.custom_domain}`
@@ -24,10 +38,11 @@ const navItems = computed(() => {
     { to: '/panel', label: 'Inicio del Club', icon: 'lucide:layout-dashboard' },
     { to: '/panel/agenda', label: 'Agenda de Canchas', icon: 'lucide:calendar-days' },
     { to: '/panel/pos', label: 'POS / Barra', icon: 'lucide:receipt' },
+    { to: '/panel/ingresos', label: 'Ingresos / Ventas', icon: 'lucide:trending-up' },
     { to: '/panel/caja', label: 'Caja por Turnos', icon: 'lucide:vault' },
     { to: '/panel/canchas', label: 'Deportes y Canchas', icon: 'lucide:trophy' },
     { to: '/panel/servicios', label: 'Servicios del Club', icon: 'lucide:sparkles' },
-    { to: '/panel/menu', label: 'Carta QR y Pro Shop', icon: 'lucide:utensils' },
+    { to: '/panel/menu', label: 'Carta y Pro Shop', icon: 'lucide:utensils' },
     { to: '/panel/gastos', label: 'Gastos del Club', icon: 'lucide:wallet' },
     { to: '/panel/nomina', label: 'Nómina y Recibos', icon: 'lucide:users' },
   ]
@@ -69,34 +84,49 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 flex">
-    <aside class="hidden md:flex md:w-64 bg-slate-900 text-slate-200 flex-col shrink-0 print:hidden">
-      <div class="h-16 px-5 flex items-center gap-3 border-b border-white/10">
+  <div
+    class="min-h-screen bg-slate-50 flex"
+    :style="{
+      '--club-primary': primaryColor,
+      '--club-secondary': secondaryColor,
+    }"
+  >
+    <aside
+      class="hidden md:flex md:w-64 text-slate-200 flex-col shrink-0 print:hidden"
+      :style="{ backgroundColor: secondaryColor }"
+    >
+      <div class="h-18 px-4 py-2.5 flex items-center gap-3 border-b border-white/10">
+        <img
+          v-if="(tenant as any)?.logo_url"
+          :src="(tenant as any).logo_url"
+          :alt="tenant?.name || 'Club'"
+          class="h-11 w-auto max-w-[175px] rounded-lg object-contain shrink-0"
+        >
         <div
-          class="w-9 h-9 rounded-xl flex items-center justify-center font-display font-bold text-white text-sm shrink-0"
-          :style="{ backgroundColor: tenant?.primary_color || '#0d9488' }"
+          v-else
+          class="w-9 h-9 rounded-xl flex items-center justify-center font-display font-bold text-sm shrink-0"
+          :style="{ backgroundColor: primaryColor, color: primaryTextColor }"
         >
           CP
         </div>
-        <div class="min-w-0">
+        <div v-if="!(tenant as any)?.logo_url" class="min-w-0">
           <p class="font-display font-bold text-white text-sm truncate">
             {{ tenant?.name || 'Mi Club' }}
           </p>
-          <p class="text-xs text-slate-400 truncate">Panel ClubPro</p>
+          <p class="text-[11px] font-semibold truncate" :style="{ color: primaryColor }">
+            Panel ClubPro
+          </p>
         </div>
       </div>
 
-      <nav class="flex-1 p-3 space-y-1 text-sm">
+      <nav class="flex-1 p-3 space-y-1 text-sm overflow-y-auto">
         <NuxtLink
           v-for="item in navItems"
           :key="item.to"
           :to="item.to"
           class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium transition"
-          :class="
-            isActive(item.to)
-              ? 'bg-teal-600 text-white shadow-sm'
-              : 'text-slate-300 hover:bg-white/10 hover:text-white'
-          "
+          :class="isActive(item.to) ? 'shadow-sm font-bold' : 'text-slate-300 hover:bg-white/10 hover:text-white'"
+          :style="isActive(item.to) ? { backgroundColor: primaryColor, color: primaryTextColor } : undefined"
         >
           <Icon :name="item.icon" class="w-4 h-4" />
           <span>{{ item.label }}</span>
@@ -109,7 +139,8 @@ async function handleLogout() {
           :href="publicClubUrl"
           target="_blank"
           rel="noopener"
-          class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 text-xs font-semibold transition"
+          class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition hover:opacity-90"
+          :style="{ backgroundColor: primaryColor, color: primaryTextColor }"
         >
           <Icon name="lucide:external-link" class="w-3.5 h-3.5" />
           <span>Ver web pública del club</span>
@@ -128,13 +159,19 @@ async function handleLogout() {
     <div class="flex-1 flex flex-col min-w-0">
       <header class="bg-white border-b border-slate-200 px-4 sm:px-6 print:hidden">
         <div class="h-16 flex items-center justify-between gap-4">
-          <div class="min-w-0">
-            <h1 class="font-display font-bold text-slate-900 truncate">
-              {{ tenant?.name || 'Panel del Club' }}
-            </h1>
-            <p class="text-xs text-slate-500">
-              {{ user?.name }} · {{ roleLabels[user?.role || ''] || user?.role }}
-            </p>
+          <div class="flex items-center gap-3 min-w-0">
+            <span
+              class="hidden sm:block w-1.5 h-8 rounded-full shrink-0"
+              :style="{ backgroundColor: primaryColor }"
+            />
+            <div class="min-w-0">
+              <h1 class="font-display font-bold text-slate-900 truncate">
+                {{ tenant?.name || 'Panel del Club' }}
+              </h1>
+              <p class="text-xs text-slate-500">
+                {{ user?.name }} · {{ roleLabels[user?.role || ''] || user?.role }}
+              </p>
+            </div>
           </div>
 
           <div class="flex items-center gap-2">
@@ -142,7 +179,8 @@ async function handleLogout() {
               type="button"
               :disabled="syncingBcv"
               title="Sincronizar tasa oficial BCV"
-              class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold transition"
+              class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition shadow-sm"
+              :style="{ backgroundColor: primaryColor, color: primaryTextColor }"
               @click="syncBcvRate"
             >
               <Icon name="lucide:refresh-cw" class="w-3.5 h-3.5" :class="syncingBcv ? 'animate-spin' : ''" />
@@ -165,7 +203,8 @@ async function handleLogout() {
             :key="item.to"
             :to="item.to"
             class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition"
-            :class="isActive(item.to) ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-700'"
+            :class="isActive(item.to) ? 'font-bold' : 'bg-slate-100 text-slate-700'"
+            :style="isActive(item.to) ? { backgroundColor: primaryColor, color: primaryTextColor } : undefined"
           >
             {{ item.label }}
           </NuxtLink>

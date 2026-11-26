@@ -3,6 +3,7 @@ definePageMeta({
   middleware: 'auth-panel',
 })
 
+const route = useRoute()
 const { tenant } = useAuth()
 const { request } = useApi()
 
@@ -58,9 +59,17 @@ const filteredMenu = computed(() => {
   })
 })
 
-const unpaidBookings = computed(() =>
-  todayBookings.value.filter((b) => b.payment_status !== 'paid' && b.status !== 'cancelled'),
-)
+const unpaidBookings = computed(() => {
+  const nowMs = Date.now()
+  return todayBookings.value.filter((b) => {
+    if (b.payment_status === 'paid') return false
+    if (b.status === 'cancelled' || b.status === 'no_show') return false
+    if (b.status === 'pending_payment' && b.hold_expires_at) {
+      if (new Date(b.hold_expires_at).getTime() <= nowMs) return false
+    }
+    return true
+  })
+})
 
 const subtotalUsd = computed(() =>
   cartItems.value.reduce((acc, i) => acc + i.unit_price_usd * i.quantity, 0),
@@ -132,16 +141,24 @@ function addMenuItemToCart(item: any) {
   })
 }
 
+function formatBookingTime(booking: any): string {
+  const s = booking.starts_at ? String(booking.starts_at).slice(11, 16) : ''
+  const e = booking.ends_at ? String(booking.ends_at).slice(11, 16) : ''
+  return s && e ? `${s} – ${e}` : ''
+}
+
 function loadBookingIntoCart(booking: any) {
   resetCart()
   linkedBookingId.value = booking.id
-  tableLabel.value = `${booking.court?.name || 'Cancha'} · ${booking.player_name}`
+  const courtName = booking.court?.name || 'Cancha'
+  const timeRange = formatBookingTime(booking)
+  tableLabel.value = `${courtName} · ${booking.player_name}`
   splitPlayers.value = booking.players_count || 4
   const remaining = Math.max(0, Number(booking.court_price_usd) - Number(booking.paid_usd || 0))
   if (remaining > 0) {
     cartItems.value.push({
       menu_item_id: null,
-      item_name: `Cancha ${booking.court?.name || ''} (${booking.sport?.name || ''})`,
+      item_name: `${courtName}${timeRange ? ` (${timeRange})` : ''} · ${booking.sport?.name || ''}`,
       item_type: 'court',
       quantity: 1,
       unit_price_usd: remaining,
@@ -291,7 +308,17 @@ function printTicket() {
   if (import.meta.client) window.print()
 }
 
-onMounted(loadPosData)
+onMounted(async () => {
+  await loadPosData()
+  const bookingIdParam = Number(route.query.booking_id || 0)
+  if (bookingIdParam > 0) {
+    const target = unpaidBookings.value.find((b) => Number(b.id) === bookingIdParam)
+    if (target) {
+      catalogTab.value = 'bookings'
+      loadBookingIntoCart(target)
+    }
+  }
+})
 </script>
 
 <template>
@@ -348,15 +375,25 @@ onMounted(loadPosData)
             v-for="b in unpaidBookings"
             :key="b.id"
             type="button"
-            class="bg-white rounded-2xl border border-amber-200 hover:border-amber-400 p-4 text-left shadow-sm transition"
+            class="rounded-2xl border p-4 text-left shadow-sm transition"
+            :class="
+              linkedBookingId === b.id
+                ? 'bg-teal-50 border-teal-600 ring-2 ring-teal-500/30'
+                : 'bg-white border-amber-200 hover:border-amber-400'
+            "
             @click="loadBookingIntoCart(b)"
           >
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-amber-700">{{ b.code }}</span>
+              <span class="text-xs font-bold" :class="linkedBookingId === b.id ? 'text-teal-700' : 'text-amber-700'">
+                {{ b.code }} {{ linkedBookingId === b.id ? '· En cuenta ✓' : '' }}
+              </span>
               <span class="text-sm font-extrabold text-slate-900">${{ b.total_usd }}</span>
             </div>
             <p class="mt-1 font-bold text-slate-900">{{ b.player_name }}</p>
-            <p class="text-xs text-slate-500">{{ b.court?.name }} · {{ b.sport?.name }}</p>
+            <p class="text-xs text-slate-600">{{ b.court?.name }} · {{ b.sport?.name }}</p>
+            <p v-if="formatBookingTime(b)" class="mt-1 text-[11px] font-semibold text-slate-500">
+              Horario: {{ formatBookingTime(b) }}
+            </p>
           </button>
         </div>
 
@@ -459,7 +496,20 @@ onMounted(loadPosData)
                 <p class="font-semibold text-slate-900 truncate">{{ item.item_name }}</p>
                 <p class="text-slate-500">${{ item.unit_price_usd.toFixed(2) }} c/u</p>
               </div>
-              <div class="flex items-center gap-1.5">
+              <div v-if="item.item_type === 'court'" class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                  Reserva
+                </span>
+                <button
+                  type="button"
+                  title="Quitar reserva"
+                  class="w-6 h-6 rounded bg-slate-100 hover:bg-red-100 text-slate-500 hover:text-red-600 font-bold"
+                  @click="cartItems.splice(idx, 1); linkedBookingId = null"
+                >
+                  ✕
+                </button>
+              </div>
+              <div v-else class="flex items-center gap-1.5">
                 <button
                   type="button"
                   class="w-6 h-6 rounded bg-slate-100 font-bold"

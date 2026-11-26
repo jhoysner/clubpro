@@ -24,6 +24,8 @@ const sportForm = reactive({
   default_slot_minutes: 60,
   is_active: true,
 })
+const sportImageFile = ref<File | null>(null)
+const sportImagePreview = ref<string | null>(null)
 
 // Modal Cancha
 const showCourtModal = ref(false)
@@ -80,6 +82,8 @@ async function loadData() {
 function openCreateSport() {
   editingSportId.value = null
   sportError.value = ''
+  sportImageFile.value = null
+  sportImagePreview.value = null
   Object.assign(sportForm, {
     name: '',
     color: '#0d9488',
@@ -89,9 +93,11 @@ function openCreateSport() {
   showSportModal.value = true
 }
 
-function openEditSport(sport: SportModel) {
+function openEditSport(sport: any) {
   editingSportId.value = sport.id
   sportError.value = ''
+  sportImageFile.value = null
+  sportImagePreview.value = sport.image_url || null
   Object.assign(sportForm, {
     name: sport.name,
     color: sport.color || '#0d9488',
@@ -101,19 +107,35 @@ function openEditSport(sport: SportModel) {
   showSportModal.value = true
 }
 
+function onSportImageChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0] || null
+  sportImageFile.value = file
+  sportImagePreview.value = file ? URL.createObjectURL(file) : null
+}
+
 async function saveSport() {
   savingSport.value = true
   sportError.value = ''
   try {
+    const fd = new FormData()
+    fd.append('name', sportForm.name)
+    fd.append('color', sportForm.color)
+    fd.append('default_slot_minutes', String(sportForm.default_slot_minutes))
+    fd.append('is_active', sportForm.is_active ? '1' : '0')
+    if (sportImageFile.value) {
+      fd.append('image', sportImageFile.value)
+    }
+
     if (editingSportId.value) {
       await request(`/api/panel/sports/${editingSportId.value}`, {
-        method: 'PUT',
-        body: { ...sportForm },
+        method: 'POST',
+        body: fd,
       })
     } else {
       await request('/api/panel/sports', {
         method: 'POST',
-        body: { ...sportForm },
+        body: fd,
       })
     }
     showSportModal.value = false
@@ -369,30 +391,44 @@ onMounted(loadData)
         <div
           v-for="sport in sports"
           :key="sport.id"
-          class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4"
+          class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between"
         >
           <div>
-            <div class="flex items-center justify-between">
-              <div
-                class="w-10 h-10 rounded-xl flex items-center justify-center text-white"
-                :style="{ backgroundColor: sport.color || '#0d9488' }"
-              >
-                <Icon name="lucide:trophy" class="w-5 h-5" />
-              </div>
+            <div v-if="(sport as any).image_url" class="h-32 bg-slate-900 overflow-hidden relative">
+              <img :src="(sport as any).image_url" :alt="sport.name" class="w-full h-full object-cover">
               <span
-                class="text-xs font-semibold px-2 py-0.5 rounded-full"
+                class="absolute top-2 right-2 text-[11px] font-semibold px-2 py-0.5 rounded-full"
                 :class="sport.is_active ? 'bg-teal-100 text-teal-800' : 'bg-slate-200 text-slate-600'"
               >
                 {{ sport.is_active ? 'Activo' : 'Inactivo' }}
               </span>
             </div>
-            <h3 class="mt-3 font-display font-bold text-slate-900">{{ sport.name }}</h3>
-            <p class="text-xs text-slate-500 mt-1">
-              Bloque sugerido: {{ sport.default_slot_minutes }} min · {{ sport.courts_count ?? 0 }} canchas
-            </p>
+            <div class="p-4">
+              <div v-if="!(sport as any).image_url" class="flex items-center justify-between mb-3">
+                <div
+                  class="w-10 h-10 rounded-xl flex items-center justify-center text-white"
+                  :style="{ backgroundColor: sport.color || '#0d9488' }"
+                >
+                  <Icon name="lucide:trophy" class="w-5 h-5" />
+                </div>
+                <span
+                  class="text-xs font-semibold px-2 py-0.5 rounded-full"
+                  :class="sport.is_active ? 'bg-teal-100 text-teal-800' : 'bg-slate-200 text-slate-600'"
+                >
+                  {{ sport.is_active ? 'Activo' : 'Inactivo' }}
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: sport.color || '#0d9488' }" />
+                <h3 class="font-display font-bold text-slate-900">{{ sport.name }}</h3>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">
+                Bloque sugerido: {{ sport.default_slot_minutes }} min · {{ sport.courts_count ?? 0 }} canchas
+              </p>
+            </div>
           </div>
 
-          <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <div class="px-4 pb-4 flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
             <button
               type="button"
               class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
@@ -433,11 +469,29 @@ onMounted(loadData)
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Bloque (min)</label>
               <select v-model="sportForm.default_slot_minutes" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option :value="30">30 min</option>
+                <option :value="45">45 min</option>
                 <option :value="60">60 min</option>
                 <option :value="90">90 min</option>
                 <option :value="120">120 min</option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Foto / Banner del deporte</label>
+            <input
+              type="file"
+              accept="image/*"
+              class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:font-semibold hover:file:bg-slate-200"
+              @change="onSportImageChange"
+            >
+            <img
+              v-if="sportImagePreview"
+              :src="sportImagePreview"
+              alt="Vista previa"
+              class="mt-2 h-24 w-full object-cover rounded-xl border border-slate-200"
+            >
           </div>
 
           <label class="flex items-center gap-2 text-sm text-slate-700">
@@ -491,6 +545,8 @@ onMounted(loadData)
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Duración del bloque</label>
               <select v-model="courtForm.slot_minutes" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option :value="30">30 minutos (0.5h)</option>
+                <option :value="45">45 minutos</option>
                 <option :value="60">60 minutos (1h)</option>
                 <option :value="90">90 minutos (1.5h)</option>
                 <option :value="120">120 minutos (2h)</option>
@@ -528,7 +584,7 @@ onMounted(loadData)
               </label>
               <div v-if="item.enabled" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                 <div>
-                  <label class="block text-[11px] text-slate-600 mb-0.5">Precio base USD *</label>
+                  <label class="block text-[11px] text-slate-600 mb-0.5">Precio / hora USD *</label>
                   <input v-model="item.price_usd" type="number" step="0.01" min="0" required class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
                 </div>
                 <div>

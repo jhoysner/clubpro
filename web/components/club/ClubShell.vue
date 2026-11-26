@@ -2,10 +2,25 @@
 import type { Tenant } from '~/types/clubpro'
 
 const props = defineProps<{
-  club: Tenant
+  club: Tenant & { logo_url?: string | null; cover_url?: string | null }
 }>()
 
 const config = useRuntimeConfig()
+const route = useRoute()
+
+const primaryColor = computed(() => props.club.primary_color || '#0d9488')
+const secondaryColor = computed(() => props.club.secondary_color || '#0f172a')
+
+function isLightHex(hex: string): boolean {
+  const clean = hex.replace('#', '')
+  if (clean.length !== 6) return false
+  const r = parseInt(clean.slice(0, 2), 16)
+  const g = parseInt(clean.slice(2, 4), 16)
+  const b = parseInt(clean.slice(4, 6), 16)
+  return (r * 299 + g * 587 + b * 114) / 1000 > 155
+}
+
+const primaryTextColor = computed(() => (isLightHex(primaryColor.value) ? '#0f172a' : '#ffffff'))
 
 const initials = computed(() => {
   const parts = props.club.name.trim().split(' ').filter(Boolean)
@@ -25,38 +40,68 @@ const panelLoginUrl = computed(() => `${config.public.platformUrl}/panel/login`)
   <div
     class="min-h-screen flex flex-col bg-slate-50 text-slate-900"
     :style="{
-      '--club-primary': club.primary_color || '#0d9488',
-      '--club-secondary': club.secondary_color || '#f59e0b',
+      '--club-primary': primaryColor,
+      '--club-secondary': secondaryColor,
     }"
   >
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <header
+      class="sticky top-0 z-30 backdrop-blur border-b border-white/10 text-white"
+      :style="{ backgroundColor: secondaryColor }"
+    >
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-18 py-2 flex items-center justify-between gap-4">
         <NuxtLink to="/" class="flex items-center gap-3 min-w-0">
+          <img
+            v-if="club.logo_url"
+            :src="club.logo_url"
+            :alt="club.name"
+            class="h-12 w-auto max-w-[190px] rounded-lg object-contain shrink-0"
+          >
           <div
-            class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-display font-bold text-sm shrink-0 shadow-sm"
-            :style="{ backgroundColor: club.primary_color || '#0d9488' }"
+            v-else
+            class="w-10 h-10 rounded-xl flex items-center justify-center font-display font-bold text-sm shrink-0 shadow-sm"
+            :style="{ backgroundColor: primaryColor, color: primaryTextColor }"
           >
             {{ initials }}
           </div>
-          <div class="min-w-0">
-            <p class="font-display font-bold text-slate-900 truncate leading-tight">
+          <div v-if="!club.logo_url" class="min-w-0">
+            <p class="font-display font-bold text-white truncate leading-tight">
               {{ club.name }}
             </p>
-            <p v-if="club.city" class="text-xs text-slate-500 truncate">
+            <p v-if="club.city" class="text-xs text-slate-300 truncate">
               {{ club.city }}
             </p>
           </div>
         </NuxtLink>
 
-        <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-          <NuxtLink to="/" class="hover:text-slate-900 transition">Inicio</NuxtLink>
-          <NuxtLink to="/reservar" class="hover:text-slate-900 transition font-semibold text-teal-700">
+        <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+          <NuxtLink
+            to="/"
+            class="hover:text-white transition"
+            :style="route.path === '/' ? { color: primaryColor } : undefined"
+          >
+            Inicio
+          </NuxtLink>
+          <NuxtLink
+            to="/reservar"
+            class="hover:text-white transition font-semibold"
+            :style="route.path.startsWith('/reservar') ? { color: primaryColor } : undefined"
+          >
             Horarios y Reservas
           </NuxtLink>
-          <NuxtLink v-if="club.features?.menu_bar" to="/menu" class="hover:text-slate-900 transition">
+          <NuxtLink
+            v-if="club.features?.menu_bar"
+            to="/menu"
+            class="hover:text-white transition"
+            :style="route.path.startsWith('/menu') ? { color: primaryColor } : undefined"
+          >
             Carta / Menú
           </NuxtLink>
-          <NuxtLink v-if="club.features?.services" to="/servicios" class="hover:text-slate-900 transition">
+          <NuxtLink
+            v-if="club.features?.services"
+            to="/servicios"
+            class="hover:text-white transition"
+            :style="route.path.startsWith('/servicios') ? { color: primaryColor } : undefined"
+          >
             Servicios
           </NuxtLink>
         </nav>
@@ -64,15 +109,15 @@ const panelLoginUrl = computed(() => `${config.public.platformUrl}/panel/login`)
         <div class="flex items-center gap-2">
           <NuxtLink
             to="/reservar"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold text-white shadow-sm hover:opacity-95 transition"
-            :style="{ backgroundColor: club.primary_color || '#0d9488' }"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold shadow-sm hover:opacity-95 transition"
+            :style="{ backgroundColor: primaryColor, color: primaryTextColor }"
           >
             <Icon name="lucide:calendar-check" class="w-4 h-4" />
             <span>Reservar</span>
           </NuxtLink>
           <a
             :href="panelLoginUrl"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 transition"
           >
             <Icon name="lucide:lock" class="w-4 h-4" />
             <span class="hidden sm:inline">Panel</span>
@@ -85,9 +130,15 @@ const panelLoginUrl = computed(() => `${config.public.platformUrl}/panel/login`)
       <slot />
     </main>
 
-    <footer id="ubicacion" class="bg-slate-900 text-slate-300 mt-16">
+    <footer id="ubicacion" class="text-slate-300 mt-16 border-t border-white/10" :style="{ backgroundColor: secondaryColor }">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
         <div>
+          <img
+            v-if="club.logo_url"
+            :src="club.logo_url"
+            :alt="club.name"
+            class="h-10 w-auto object-contain mb-3 rounded-lg"
+          >
           <p class="font-display font-bold text-white text-lg">{{ club.name }}</p>
           <p v-if="club.address" class="mt-2 text-sm text-slate-400">{{ club.address }}</p>
           <p v-if="club.schedule_text" class="mt-2 text-sm text-slate-400">{{ club.schedule_text }}</p>
@@ -99,7 +150,13 @@ const panelLoginUrl = computed(() => `${config.public.platformUrl}/panel/login`)
             <li v-if="club.phone">Teléfono: {{ club.phone }}</li>
             <li v-if="club.email">Correo: {{ club.email }}</li>
             <li v-if="club.maps_url">
-              <a :href="club.maps_url" target="_blank" rel="noopener" class="text-teal-400 hover:underline">
+              <a
+                :href="club.maps_url"
+                target="_blank"
+                rel="noopener"
+                class="font-semibold hover:underline"
+                :style="{ color: primaryColor }"
+              >
                 Ver en Google Maps →
               </a>
             </li>

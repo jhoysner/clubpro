@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ImageUploader;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -22,6 +23,8 @@ class Tenant extends Model
         self::BOOKING_MODE_PRE_BOOKING,
         self::BOOKING_MODE_INSTANT,
     ];
+
+    protected $appends = ['logo_url', 'cover_url'];
 
     protected $fillable = [
         'name',
@@ -63,6 +66,16 @@ class Tenant extends Model
             'hold_minutes' => 'integer',
             'max_courts' => 'integer',
         ];
+    }
+
+    public function getLogoUrlAttribute(): ?string
+    {
+        return ImageUploader::url($this->logo_path);
+    }
+
+    public function getCoverUrlAttribute(): ?string
+    {
+        return ImageUploader::url($this->cover_path);
     }
 
     public function users(): HasMany

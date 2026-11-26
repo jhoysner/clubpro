@@ -18,18 +18,73 @@ class PanelPosController extends Controller
     {
         $query = Order::query()
             ->with(['items', 'payments', 'booking:id,code,player_name', 'user:id,name'])
+            ->orderByDesc('date')
             ->orderByDesc('id');
 
         if ($status = $request->query('status')) {
-            $query->where('status', $status);
+            if ($status !== 'all') {
+                $query->where('status', $status);
+            }
         }
 
         if ($date = $request->query('date')) {
             $query->whereDate('date', $date);
         }
 
+        if ($from = $request->query('from')) {
+            $query->whereDate('date', '>=', $from);
+        }
+
+        if ($to = $request->query('to')) {
+            $query->whereDate('date', '<=', $to);
+        }
+
+        if ($itemType = $request->query('item_type')) {
+            $query->whereHas('items', fn ($q) => $q->where('item_type', $itemType));
+        }
+
+        if ($method = $request->query('payment_method')) {
+            $query->whereHas('payments', fn ($q) => $q->where('method', $method));
+        }
+
+        if ($search = trim((string) $request->query('search', ''))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('table_or_court_label', 'ilike', "%{$search}%")
+                    ->orWhereHas('booking', fn ($b) => $b->where('player_name', 'ilike', "%{$search}%")->orWhere('code', 'ilike', "%{$search}%"));
+                if (ctype_digit($search)) {
+                    $q->orWhere('number', (int) $search);
+                }
+            });
+        }
+
+        $orders = $query->limit(250)->get();
+
+        $completed = $orders->where('status', Order::STATUS_COMPLETED);
+        $byType = [
+            'court' => 0.0,
+            'bar' => 0.0,
+            'pro_shop' => 0.0,
+            'rental' => 0.0,
+            'other' => 0.0,
+        ];
+
+        foreach ($completed as $ord) {
+            foreach ($ord->items as $it) {
+                $t = array_key_exists($it->item_type, $byType) ? $it->item_type : 'other';
+                $byType[$t] += (float) $it->subtotal_usd;
+            }
+        }
+
+        $fmt = fn (float $v): string => number_format($v, 2, '.', '');
+
         return response()->json([
-            'orders' => $query->limit(60)->get(),
+            'orders' => $orders,
+            'summary' => [
+                'count' => $completed->count(),
+                'total_usd' => $fmt((float) $completed->sum(fn ($o) => (float) $o->total_usd)),
+                'total_bs' => $fmt((float) $completed->sum(fn ($o) => (float) $o->total_bs)),
+                'by_type' => array_map($fmt, $byType),
+            ],
         ]);
     }
 

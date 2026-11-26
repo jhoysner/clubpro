@@ -45,6 +45,7 @@ Route::prefix('panel')->middleware(['auth:sanctum', 'tenant.panel'])->group(func
     // Fase 1: Deportes, Canchas Multi-Deporte, Bloqueos y Agenda
     Route::get('/sports', [PanelSportController::class, 'index']);
     Route::post('/sports', [PanelSportController::class, 'store']);
+    Route::post('/sports/{sport}', [PanelSportController::class, 'update']);
     Route::put('/sports/{sport}', [PanelSportController::class, 'update']);
     Route::delete('/sports/{sport}', [PanelSportController::class, 'destroy']);
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
+use App\Services\ImageUploader;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,12 +13,15 @@ class Sport extends Model
 {
     use BelongsToTenant, HasFactory;
 
+    protected $appends = ['image_url'];
+
     protected $fillable = [
         'tenant_id',
         'name',
         'slug',
         'icon',
         'color',
+        'image_path',
         'default_slot_minutes',
         'is_active',
         'sort',
@@ -30,6 +34,11 @@ class Sport extends Model
             'is_active' => 'boolean',
             'sort' => 'integer',
         ];
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return ImageUploader::url($this->image_path);
     }
 
     public function courts(): BelongsToMany
