@@ -30,6 +30,7 @@ const formattedRate = computed(() => {
 
 <template>
   <ClubThemeArenaPro v-if="club.theme === 'club_arena_pro'" :club="club" />
+  <ClubThemeBoutique v-else-if="club.theme === 'club_boutique'" :club="club" />
   <div v-else>
     <!-- Hero con portada real y colores de marca -->
     <section

@@ -119,13 +119,13 @@ async function handleLogout() {
         </div>
       </div>
 
-      <nav class="flex-1 p-3 space-y-1 text-sm overflow-y-auto">
+      <nav class="flex-1 p-3 space-y-1 text-sm overflow-y-auto bg-slate-950/55">
         <NuxtLink
           v-for="item in navItems"
           :key="item.to"
           :to="item.to"
           class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium transition"
-          :class="isActive(item.to) ? 'shadow-sm font-bold' : 'text-slate-300 hover:bg-white/10 hover:text-white'"
+          :class="isActive(item.to) ? 'shadow-sm font-bold' : 'text-white/90 hover:bg-white/15 hover:text-white'"
           :style="isActive(item.to) ? { backgroundColor: primaryColor, color: primaryTextColor } : undefined"
         >
           <Icon :name="item.icon" class="w-4 h-4" />
@@ -133,7 +133,7 @@ async function handleLogout() {
         </NuxtLink>
       </nav>
 
-      <div class="p-4 border-t border-white/10 space-y-2">
+      <div class="p-4 border-t border-white/15 space-y-2 bg-slate-950/65">
         <a
           v-if="publicClubUrl"
           :href="publicClubUrl"

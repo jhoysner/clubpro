@@ -73,7 +73,7 @@ const panelLoginUrl = computed(() => `${config.public.platformUrl}/panel/login`)
           </div>
         </NuxtLink>
 
-        <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+        <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-white/90">
           <NuxtLink
             to="/"
             class="hover:text-white transition"
@@ -117,7 +117,7 @@ const panelLoginUrl = computed(() => `${config.public.platformUrl}/panel/login`)
           </NuxtLink>
           <a
             :href="panelLoginUrl"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 transition"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-white/90 hover:text-white hover:bg-white/15 transition"
           >
             <Icon name="lucide:lock" class="w-4 h-4" />
             <span class="hidden sm:inline">Panel</span>
@@ -130,23 +130,23 @@ const panelLoginUrl = computed(() => `${config.public.platformUrl}/panel/login`)
       <slot />
     </main>
 
-    <footer id="ubicacion" class="text-slate-300 mt-16 border-t border-white/10" :style="{ backgroundColor: secondaryColor }">
+    <footer id="ubicacion" class="text-white/90 mt-16 border-t border-white/15" :style="{ backgroundColor: secondaryColor }">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
         <div>
           <img
             v-if="club.logo_url"
             :src="club.logo_url"
             :alt="club.name"
-            class="h-10 w-auto object-contain mb-3 rounded-lg"
+            class="h-12 w-auto object-contain mb-3 rounded-lg"
           >
           <p class="font-display font-bold text-white text-lg">{{ club.name }}</p>
-          <p v-if="club.address" class="mt-2 text-sm text-slate-400">{{ club.address }}</p>
-          <p v-if="club.schedule_text" class="mt-2 text-sm text-slate-400">{{ club.schedule_text }}</p>
+          <p v-if="club.address" class="mt-2 text-sm text-white/85">{{ club.address }}</p>
+          <p v-if="club.schedule_text" class="mt-2 text-sm text-white/85">{{ club.schedule_text }}</p>
         </div>
 
         <div>
-          <p class="text-sm font-semibold text-white uppercase tracking-wider">Contacto</p>
-          <ul class="mt-3 space-y-2 text-sm">
+          <p class="text-sm font-bold text-white uppercase tracking-wider">Contacto</p>
+          <ul class="mt-3 space-y-2 text-sm text-white/90">
             <li v-if="club.phone">Teléfono: {{ club.phone }}</li>
             <li v-if="club.email">Correo: {{ club.email }}</li>
             <li v-if="club.maps_url">
@@ -154,7 +154,7 @@ const panelLoginUrl = computed(() => `${config.public.platformUrl}/panel/login`)
                 :href="club.maps_url"
                 target="_blank"
                 rel="noopener"
-                class="font-semibold hover:underline"
+                class="font-bold hover:underline"
                 :style="{ color: primaryColor }"
               >
                 Ver en Google Maps →
@@ -164,14 +164,14 @@ const panelLoginUrl = computed(() => `${config.public.platformUrl}/panel/login`)
         </div>
 
         <div>
-          <p class="text-sm font-semibold text-white uppercase tracking-wider">Redes y Reservas</p>
+          <p class="text-sm font-bold text-white uppercase tracking-wider">Redes y Reservas</p>
           <div class="mt-3 flex flex-wrap gap-2">
             <a
               v-if="whatsappHref"
               :href="whatsappHref"
               target="_blank"
               rel="noopener"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-sm text-white transition"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-semibold text-white transition"
             >
               <Icon name="lucide:message-circle" class="w-4 h-4" />
               WhatsApp
@@ -181,14 +181,14 @@ const panelLoginUrl = computed(() => `${config.public.platformUrl}/panel/login`)
               :href="club.social_links.instagram"
               target="_blank"
               rel="noopener"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-sm text-white transition"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-semibold text-white transition"
             >
               <Icon name="lucide:instagram" class="w-4 h-4" />
               Instagram
             </a>
           </div>
-          <p class="mt-6 text-xs text-slate-500">
-            Impulsado por <span class="text-slate-300 font-medium">ClubPro</span>
+          <p class="mt-6 text-xs text-white/75">
+            Impulsado por <span class="text-white font-bold">ClubPro</span>
           </p>
         </div>
       </div>
