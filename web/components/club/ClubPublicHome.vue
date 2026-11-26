@@ -29,7 +29,8 @@ const formattedRate = computed(() => {
 </script>
 
 <template>
-  <div>
+  <ClubThemeArenaPro v-if="club.theme === 'club_arena_pro'" :club="club" />
+  <div v-else>
     <!-- Hero con portada real y colores de marca -->
     <section
       class="relative overflow-hidden text-white"

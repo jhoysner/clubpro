@@ -95,12 +95,12 @@ async function handleLogout() {
       class="hidden md:flex md:w-64 text-slate-200 flex-col shrink-0 print:hidden"
       :style="{ backgroundColor: secondaryColor }"
     >
-      <div class="h-18 px-4 py-2.5 flex items-center gap-3 border-b border-white/10">
+      <div class="h-20 px-4 py-2 flex items-center gap-3 border-b border-white/10">
         <img
           v-if="(tenant as any)?.logo_url"
           :src="(tenant as any).logo_url"
           :alt="tenant?.name || 'Club'"
-          class="h-11 w-auto max-w-[175px] rounded-lg object-contain shrink-0"
+          class="h-14 w-auto max-w-[210px] rounded-lg object-contain shrink-0"
         >
         <div
           v-else

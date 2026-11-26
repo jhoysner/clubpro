@@ -48,13 +48,13 @@ const panelLoginUrl = computed(() => `${config.public.platformUrl}/panel/login`)
       class="sticky top-0 z-30 backdrop-blur border-b border-white/10 text-white"
       :style="{ backgroundColor: secondaryColor }"
     >
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-18 py-2 flex items-center justify-between gap-4">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 py-2 flex items-center justify-between gap-4">
         <NuxtLink to="/" class="flex items-center gap-3 min-w-0">
           <img
             v-if="club.logo_url"
             :src="club.logo_url"
             :alt="club.name"
-            class="h-12 w-auto max-w-[190px] rounded-lg object-contain shrink-0"
+            class="h-16 w-auto max-w-[260px] rounded-lg object-contain shrink-0"
           >
           <div
             v-else
